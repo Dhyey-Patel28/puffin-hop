@@ -1221,7 +1221,11 @@ function pointer(e){
  let r=cvs.getBoundingClientRect(),px=(e.clientX-r.left)*W/r.width,py=(e.clientY-r.top)*H/r.height;
  let hit=buttons.find(b=>abs(b.x-px)<=b.w/2&&abs(b.y-py)<=b.h/2);
  hover=hit?.id||'';
- if(e.type==='pointerdown'&&hit){action(hit.id);return}
+ if(e.type==='pointerdown'&&hit){
+  // iPhones only grant motion access when a finger lifts.
+  if(hit.id==='tilt'&&e.pointerType!=='mouse'){tiltTap=true;return}
+  action(hit.id);return
+ }
  if(mode==='play'&&(e.type==='pointerdown'||cvs.hasPointerCapture(e.pointerId))){
   if(e.type==='pointerdown'){cvs.setPointerCapture(e.pointerId);drag={y:py,thrust:0}}
   if(drag&&ink>0){
@@ -1232,6 +1236,8 @@ function pointer(e){
   target=max(-163,min(163,(px-W/2)/S))
  }
 }
+let tiltTap=false;
+cvs.addEventListener('pointerup',()=>{unlock();if(tiltTap){tiltTap=false;enableTilt()}});
 cvs.onpointerdown=pointer;cvs.onpointermove=pointer;
 cvs.onlostpointercapture=()=>{drag=null;if(tilt)target=null};
 cvs.onpointerleave=()=>hover='';

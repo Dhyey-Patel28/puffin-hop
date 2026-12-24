@@ -26,11 +26,12 @@ const bank=(i,log=records)=>log[i]?.bank??log[i]?.stars??0;
 const wallet=(log=records)=>tracks.reduce((sum,_,i)=>sum+bank(i,log),0);
 function readPrefs(){
  let p=readSlot(prefsKey)||{};
+ steer=canTilt&&['tilt','drag'].includes(p.steer)?p.steer:'';grip=GRIPS[p.grip]?p.grip:1;
  muted=!!p.muted;guide=!!p.guide;musicOn=p.musicOn!==false;
  wear=equipped=kits[p.equipped]?.need<=wallet()?+p.equipped:0;
  previous=records.slice()
 }
-function savePrefs(){writeSlot(prefsKey,{guide,musicOn,muted,equipped})}
+function savePrefs(){writeSlot(prefsKey,{guide,musicOn,muted,equipped,steer,grip})}
 function noteClear(){
  const r=records[stage],old=previous[stage],seen=air.reduce((m,g)=>g.got?m|1<<g.i:m,old?.seen||0);
  r.seen=seen;r.bank=max(r.stars,bank(stage,previous),air.reduce((s,g)=>s+((seen>>g.i)&1?g.value:0),0));
@@ -39,7 +40,7 @@ function noteClear(){
  result={gain:r.bank-bank(stage,previous),fresh:fresh.at(-1),headline:!old?(ring&&ring.jumps===(currentLevel().par||5)?'Perfect plan!':'Course clear!'):ring?(ring.jumps<old.jumps?'New best!':ring.jumps===(currentLevel().par||5)?'Perfect plan!':'Seal rescued!'):stars>old.stars?'New best!':perfects>old.perfects?'Best landings!':'Course clear!'};
  previous=records.slice()
 }
-function tryKit(i){if(wear===i)return;wear=i;poses.length=0;warmed=0}
+function tryKit(i){if(wear===i)return;wear=i;resetPoses()}
 function region(id,px,py,w,h,name){
  buttons.push({id,x:px,y:py,w,h,name:name||id});
  return hover===id||tabId===id
@@ -102,8 +103,9 @@ function badge(i,a,b,r){
 function readyScreen(){
  const wide=landscape(),k=wide?min(W/970,H/548):min(W/430,H/840),i=stage,r=record9(i),t=calm.matches?0:time;
  const left=W/2-(wide?225*k:0),right=W-left;
- panorama(min(W/430,H/840));if(panel)return;
- titleArt(left,H*(wide?.26:.155),k);
+ const kk=min(W/430,H/840);
+ layer('sea',stage,calm.matches?1e9:50,()=>panorama(kk));titleWeather(kk);if(panel)return;
+ layer('title','',1e9,()=>titleArt(left,H*(wide?.26:.155),k));
  const py=H*(wide?.78:.462);
  berg(left,py,103*k,t,true);birdModel(left,py-46*k,(kits[wear].hat?2.37:2.68)*k,t);
  for(const j of [-1,1]){at(left+j*102*k,py+(-49+sin(t*2+j)*6)*k,k);star(0,0,j>0?17:12,j*.17);shine(j*14,-13,5);c.restore()}
@@ -170,6 +172,11 @@ function outfitScreen(){
  textAt('Stars unlock outfits automatically.',wide?-420:0,wide?335:391,18,aqua)
 }
 function switches(y){
+ if(canTilt){
+  const py=y+213,focus=touch('steer',0,py,336,60,'Steering');
+  box(-168,py-30,336,60,20,'#061d46a6',focus?gold:'#4997c3',2);textAt('Steering',-147,py+1,23,white,true);
+  textAt(steer==='tilt'?'Tilt':'Drag',85,py+1,20,mint);path([[128,py-8],[136,py],[128,py+8]],null,white,4)
+ }
  const arr=[['sound','All sound',!muted],['tunes','Music',musicOn],['guide','Landing guide',guide]];
  arr.forEach(([id,title,on],i)=>{
   const py=y+i*71,focus=touch(id,0,py,336,60,title+(on?' on':' off'));
@@ -181,10 +188,13 @@ function switches(y){
  })
 }
 function optionScreen(pausing){
- block(0,0,394,pausing?628:544);
+ const more=canTilt?71:0;
+ block(0,0,394,(pausing?628:544)+more);
+ if(more)c.translate(0,-more/2),OY-=more/2*K;
  heading(pausing?'PAUSED':'SETTINGS',pausing?-264:-218);
  if(pausing)textAt(swim?"Long Swim":currentLevel().name,0,-210,25,aqua);
  switches(pausing?-139:-137);
+ if(more)c.translate(0,more),OY+=more*K;
  textAt('The guide predicts where you’ll land.',0,68,18,aqua);
  if(pausing){
   keycap('resume',0,146,250,62,'Resume',true,'resume',31);
@@ -198,7 +208,7 @@ function optionScreen(pausing){
 function helpScreen(){
  block(0,0,394,732);heading('HOW TO PLAY',-310);
  const rows=[
-  ['Automatic hops','Use arrows, WASD or drag to steer.','Up adds distance. Down brakes.'],
+  ['Automatic hops',canTilt?'Tilt your phone or drag to steer.':'Use arrows, WASD or drag to steer.',canTilt?'Lean away for distance, back to brake.':'Up adds distance. Down brakes.'],
   ['Star hunting','Pink stars count as three. Finish to','keep new stars from every route.'],
   ['Perfect landings','Aim for the middle. Land there twice','in a row to make your puffin spin.'],
   ['Borrowed Ice','One gold dot means one landing left.','Tap a floe or hold a direction to hop.'],

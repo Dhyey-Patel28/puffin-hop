@@ -82,11 +82,11 @@ function tidesAPI(){
    if((d.bank||0)<price)return;
    d.bank=(d.bank||0)-price;d.cleared??=[];
    if(slot==='gear')d[id]=1;else{d.owned[id]=1;d[slot]=id}
-   bridge.save(d);poses.length=0;warmed=0;draw()
+   bridge.save(d);resetPoses();draw()
   },
   reset(){
    const list=readSlot(SAVE);records=Array.isArray(list)?list:[];
-   swimBest=validBest(readSlot(SWIM_KEY));readPrefs();poses.length=0;warmed=0;
+   swimBest=validBest(readSlot(SWIM_KEY));readPrefs();resetPoses();
    go(resumeCourse());draw()
   }
  }

@@ -59,8 +59,8 @@ function button(id,x,y,w,h,txt,blue=false){
  c.restore()
 }
 const poses=[];
-function pose(frame){
- if(poses[frame])return poses[frame];
+// Shades one pose in small steps, so the work can be spread across frames.
+function* sculpt(frame){
  const kit=kits[wear];const k=frame>=104?4:2,N=112*k,canvas=document.createElement('canvas');canvas.width=canvas.height=N;
  const ctx=canvas.getContext('2d'),im=ctx.createImageData(N,N),rgb=im.data;
  const depth=new Float32Array(N*N).fill(-999);
@@ -86,7 +86,8 @@ function pose(frame){
    let nx=xx*u+xy*v+xz*z,ny=xy*u+yy*v+yz*z,nz=half+zz*z,L=1/Math.sqrt(nx*nx+ny*ny+nz*nz);
    nx*=L;ny*=L;nz*=L;
    const diffuse=clamp(-nx*.48+ny*.62+nz*.62,0,1);
-   let spec=max(0,-nx*.26+ny*.36+nz*.895)**24*42,rim=(1-nz)**3*55;
+   let s=max(0,-nx*.26+ny*.36+nz*.895),q=1-nz;s*=s*s;s*=s;s*=s;
+   const spec=s*s*42,rim=q*q*q*55;
    let lum=.64+.48*diffuse;
    ix*=4;rgb[ix]=red*lum+spec+rim*.4;rgb[ix+1]=green*lum+spec+rim*.8;rgb[ix+2]=blue*lum+spec+rim+14*(1-diffuse);rgb[ix+3]=255
   }
@@ -96,25 +97,28 @@ function pose(frame){
   ball(j*14,-16,-10,6,11,5,0x152147,.32*j);
   for(let t=0;t<3;t++)ball(j*(24+t*3)*move.w,-3-t*3-10*sin(flap),0,15-t*1.6,6-t*.7,5,0x263965,-j*(flap+t*.15));
   ball(j*9,-24-move.l,3+move.z,7,4,10,0xff8413,j*.3);
-  for(let q=-1;q<=1;q++)ball(j*9+q*3.8,-24-move.l,10+move.z-Math.abs(q),3,3,4,0xffab24)
+  for(let q=-1;q<=1;q++)ball(j*9+q*3.8,-24-move.l,10+move.z-Math.abs(q),3,3,4,0xffab24);
+  yield
  }
- ball(0,-8,0,18,17,15,0x1e315a);ball(0,-10,7,15,14,12,0xfffcf2);
- ball(0,11,0,21,19,18,0x20315a);
+ ball(0,-8,0,18,17,15,0x1e315a);yield;ball(0,-10,7,15,14,12,0xfffcf2);
+ yield;ball(0,11,0,21,19,18,0x20315a);yield;
  for(let j of [-1,1]){
   ball(j*8,10,12,11,13,7,0xfff9eb);
   ball(j*9,11,18,3.8,5,2.8,0x151127);
   ball(j*9-1,13,20.5,1.45,1.55,.7,0xffffff);
   ball(j*14,6,17,3.4,1.55,1.35,0xff9180);
+  yield
  }
  ball(0,6,19,7,5,6,0xffc116);ball(0,5,21,6,4.7,8,0xff6c0e);
  ball(0,17,-.2,21.1,3.7,18.3,0x9f4e15);
- ball(0,17,-.35,21.4,2,18.5,0xffb429);
+ ball(0,17,-.35,21.4,2,18.5,0xffb429);yield;
  for(let j of [-1,1]){
   ball(j*5,28,-3,3.6,7,3.5,0x20315a,-j*.6,-.48);
   ball(j*10,23,10,10.4,9,6.8,kit.frame,-j*.17,-.5);
   ball(j*10,24,11,9,8,6.7,kit.rim,-j*.17,-.5);
   ball(j*10,25,13,7.5,6.5,5.6,kit.lens,-j*.17,-.5);
-  ball(j*10-2,28,17,2.9,1,.9,0xffffff,.4)
+  ball(j*10-2,28,17,2.9,1,.9,0xffffff,.4);
+  yield
  }
  let {main,light,dark}=kit;
  if(!wear&&bridge){
@@ -139,18 +143,61 @@ function pose(frame){
   }
  }
 
- ball(0,-1,-1,20,5,18,main,-.08);ball(0,1,-1,20,3,18,light,-.07);
+ yield;ball(0,-1,-1,20,5,18,main,-.08);ball(0,1,-1,20,3,18,light,-.07);
  ball(12,0,-15,6,6,5,main);
  ball(19,-5,-19,5,14,3,light,.82+sin(p*tau)*.28,.35);
  ball(14,-10,-20,4,13,2.6,dark,.22+cos(p*tau)*.35,.28);
+ yield;
  for(let q=N+1;q<depth.length-N-1;q++){
-  let f=depth[q],edge=Math.min(depth[q-1],depth[q+1],depth[q-N],depth[q+N]);
-  if(f>-999&&f-edge>4){let a=edge===-999?.12:.62;for(let n=0;n<3;n++)rgb[q*4+n]*=a}
-  if(f===-999&&Math.max(depth[q-2],depth[q+2],depth[q-2*N]??-999,depth[q+2*N]??-999)>-999){
+  if(q%(N*64)===0)yield;
+  const f=depth[q];
+  if(f>-999){
+   const edge=Math.min(depth[q-1],depth[q+1],depth[q-N],depth[q+N]);
+   if(f-edge>4){let a=edge===-999?.12:.62;for(let n=0;n<3;n++)rgb[q*4+n]*=a}
+  }else if(depth[q-2]>-999||depth[q+2]>-999||depth[q-2*N]>-999||depth[q+2*N]>-999){
    rgb[q*4]=14;rgb[q*4+1]=29;rgb[q*4+2]=69;rgb[q*4+3]=255
   }
  }
- ctx.putImageData(im,0,0);poses[frame]=canvas;return canvas
+ ctx.putImageData(im,0,0);poses[frame]=canvas
+}
+// The title face comes first, then flight, then the title's other frames.
+const poseOrder=[104,...Array(104).keys(),...Array.from({length:15},(_,i)=>105+i)];
+let poseJob=null,poseTurn=0;
+function pose(frame){
+ if(!poses[frame]){
+  const run=poseJob?.frame===frame?poseJob.run:sculpt(frame);
+  while(!run.next().done);
+  if(poseJob?.frame===frame)poseJob=null
+ }
+ return poses[frame]
+}
+function resetPoses(){poses.length=0;poseJob=null;poseTurn=0}
+function warm(budget){
+ const end=performance.now()+budget;
+ while(performance.now()<end){
+  if(!poseJob){
+   while(poses[poseOrder[poseTurn]])poseTurn++;
+   if(poseTurn>=poseOrder.length)return;
+   const frame=poseOrder[poseTurn];poseJob={frame,run:sculpt(frame)}
+  }
+  if(poseJob.run.next().done)poseJob=null
+ }
+}
+// Paints slow scenery to its own canvas and reuses it until it is due again.
+let layers={};
+function layer(name,key,every,paint){
+ const q=layers[name]??={canvas:document.createElement('canvas')},now=performance.now();
+ key=[key,W,H,cvs.width].join();
+ if(q.key!==key||now-q.at>=every){
+  if(q.canvas.width!==cvs.width||q.canvas.height!==cvs.height){q.canvas.width=cvs.width;q.canvas.height=cvs.height}
+  const main=c;c=q.canvas.getContext('2d');
+  try{
+   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cvs.width,cvs.height);
+   c.setTransform(cvs.width/W,0,0,cvs.height/H,0,0);c.lineCap=c.lineJoin='round';paint()
+  }finally{c=main}
+  q.key=key;q.at=now
+ }
+ c.drawImage(q.canvas,0,0,W,H)
 }
 
 const rand=i=>{let q=sin(i*74.27+4.23)*47373.213;return q-Math.floor(q)};

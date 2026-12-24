@@ -134,7 +134,7 @@ function swimHud(){
  if(msg){
   startUI(k,wide?171*k:H-62*k,wide?185*k:W/2);
   block(0,0,265,44,'#082854ed',color,21);textAt(msg,0,1,22,color);
-  if(s.notice&&age<1.8)label(shortTips[s.index],0,42,20,white,navy,5);
+  if(s.notice&&age<1.8)label(tipFor(s.index),0,42,20,white,navy,5);
   c.restore()
  }
 }

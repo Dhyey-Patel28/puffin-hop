@@ -54,7 +54,7 @@ function berg(px,py,r,t,hero=false){
 }
 function birdModel(px,py,k,t){
  at(px,py+sin(t*3)*2,k,.04*sin(t*2));c.scale(1,-1);c.imageSmoothingQuality='high';
- c.drawImage(pose(104+Math.floor(t*9)%16),-56,-56,112,112);c.restore()
+ c.drawImage(pose(poses[119]?104+Math.floor(t*9)%16:104),-56,-56,112,112);c.restore()
 }
 function panorama(k){
  const t=calm.matches?0:time,sky=skyFor(stage),p=skies[sky],night=sky===6,v=H*.376,w=W/2,dx=min(W*.373,455*k),wide=W/k;
@@ -101,6 +101,9 @@ function panorama(k){
   const j=i%2?1:-1,q=rand(71+i);berg(w+j*(124*k+rand(i+40)*max(90*k,w-124*k)),v+(.04+q*q*.58)*H,(10+q*q*61)*k,t)
  }
  for(let i=0;i<26;i++)shine(rand(313+i)*W,v+rand(55+i)*(H-v),k*(2+rand(i+45)*8)*(.6+.4*cos(i*12+t*3)));
+}
+function titleWeather(k){
+ const t=calm.matches?0:time,sky=skyFor(stage),v=H*.376;
  if(sky===3||sky===7)for(let i=0;i<85;i++){
   const a=(rand(i+7)*W+t*23*k)%W,b=(rand(i+64)*H+t*(sky===7?46:412)*k)%H;
   if(sky===7)oval(a,b,2*k,2*k,'#ffffffa0');else path([[a,b],[a-4*k,b+13*k]],null,'#ddffff66',1.6*k)

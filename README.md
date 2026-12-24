@@ -12,12 +12,14 @@ Hop a puffin across cracking ice, dodge the wildlife and chase the stars. Runs i
 
 ## Controls
 
-| Action | Keys | Touch |
-|---|---|---|
-| Steer | Arrows or WASD | Drag |
-| Longer or shorter hop | Up or Down | Drag up or down |
-| Pause, retry | P, R | On-screen buttons |
-| Puzzle leap | Hold a direction | Tap a glowing floe |
+| Action | Keys | Touch | Tilt |
+|---|---|---|---|
+| Steer | Arrows or WASD | Drag | Lean the phone left or right |
+| Longer or shorter hop | Up or Down | Drag up or down | Lean it away or back |
+| Pause, retry | P, R | On-screen buttons | On-screen buttons |
+| Puzzle leap | Hold a direction | Tap a glowing floe | Tap a glowing floe |
+
+Phones ask which you prefer on the first run. Change it, re-centre or adjust the response under **Settings > Steering**. Tilt needs a secure (https) page.
 
 Progress saves in your browser. Use **My save** to back it up or move it to another device.
 
@@ -41,6 +43,7 @@ The local version also has player accounts, stored in `data/` on your computer. 
 | `scripts/build.cjs` | Joins the engine files into `public/tides.js` |
 | `server/local.cjs` | Local server with accounts |
 | `tests/run.cjs` | Plays every main course in Chrome and checks saves |
+| `tests/tilt.cjs` | Checks tilt steering with a simulated motion sensor |
 
 Run the tests with `npm install`, then `npm test`. They use your installed Chrome.
 

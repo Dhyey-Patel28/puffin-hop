@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "start": "node scripts/build.cjs && node server/local.cjs --open",
-    "test": "node scripts/build.cjs && node tests/run.cjs"
+    "test": "node scripts/build.cjs && node tests/run.cjs && node tests/tilt.cjs"
   },
   "devDependencies": {"playwright": "^1.50.0"}
 }

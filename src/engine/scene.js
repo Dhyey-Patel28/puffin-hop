@@ -41,9 +41,7 @@ function kin(f){
  if(f<104){const v=(f-88)/16;return {p:.05,a:.61,f:-.75+.22*sin(tau*v),w:.95,l:0,z:0}}
  const v=(f-104)/16;return {p:.57,a:-3.2,f:.35+.75*sin(tau*v),w:1,l:0,z:0}
 }
-let warmed=0;
-calm.addEventListener('change',()=>{poses.length=0;warmed=0;draw()});
-function warm(){for(let i=0;i<2&&warmed<120;i++)pose(warmed++)}
+calm.addEventListener('change',()=>{resetPoses();draw()});
 
 /* ---- sky and weather ---- */
 let mist=null;
@@ -287,6 +285,7 @@ function pointer(e){
  if(down&&hit){e.preventDefault();cvs.setPointerCapture(e.pointerId);action(hit.id);return}
  if(down&&mode==='miss'){if(modeAge>.12)action('retry');return}
  if(mode!=='play')return;
+ if(!ring&&tilting())return;
  if(ring){if(down&&!ring.fly){const f=options().filter(f=>len(sx(f.base)-px,sy(f.y)-py)<66*S).sort((a,b)=>len(sx(a.base)-px,sy(a.y)-py)-len(sx(b.base)-px,sy(b.y)-py))[0];if(f)leap(f)}return}
  if(down&&!hands){hands={id:e.pointerId,x:px,y:py};cvs.setPointerCapture(e.pointerId)}
  if(hands&&hands.id===e.pointerId){u.pointer=clamp((px-W/2)/S,-163,163);u.y=clamp((hands.y-py)/(H*.14),-1,1)}
@@ -320,10 +319,10 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{keys[e.code]=false;readInput()});
 addEventListener('blur',()=>{if(mode==='play'){paused();draw()}});
-window.render_game_to_text=()=>JSON.stringify({panel,wardrobe:kits[wear].name,bank:wallet(),guide,muted,musicOn,stage,course:currentLevel().name,weather:currentWeather().name,endless:swim&&{seed:swim.seed,metres:swim.metres,score:swim.points,multiplier:swim.multi,top:swim.top,mark:swim.mark,best:swimBest},mode,stars,peak,clock,reason,coords:'x right, y forward, z up',x,y,z:player.z,phase,riding:!!trip,ink,combo,perfects,closes,ring:ring&&{at:ring.at,open:ring.open,jumps:ring.jumps,pick:ring.pick?.n??null,flying:!!ring.fly,hits:course.map(f=>f.hits)},buttons:buttons.map(b=>[b.id,b.x,b.y]),view:{W,H,S},audio:ac?.state||'off',heard:heard.slice(-12),pads:course.filter(f=>f.n>=peak&&f.n<=peak+2).map(f=>[f.n,f.base,f.y,f.r]),beasts:beasts.filter(b=>abs(b.y-y)<830).map(b=>{const s=stateOf(b,clock);return [b.kind,s.s,Math.round(s.x),b.y]})});
+window.render_game_to_text=()=>JSON.stringify({panel,steer,tilt:tilting(),input:[u.x,u.y],wardrobe:kits[wear].name,bank:wallet(),guide,muted,musicOn,stage,course:currentLevel().name,weather:currentWeather().name,endless:swim&&{seed:swim.seed,metres:swim.metres,score:swim.points,multiplier:swim.multi,top:swim.top,mark:swim.mark,best:swimBest},mode,stars,peak,clock,reason,coords:'x right, y forward, z up',x,y,z:player.z,phase,riding:!!trip,ink,combo,perfects,closes,ring:ring&&{at:ring.at,open:ring.open,jumps:ring.jumps,pick:ring.pick?.n??null,flying:!!ring.fly,hits:course.map(f=>f.hits)},buttons:buttons.map(b=>[b.id,b.x,b.y]),view:{W,H,S},audio:ac?.state||'off',heard:heard.slice(-12),pads:course.filter(f=>f.n>=peak&&f.n<=peak+2).map(f=>[f.n,f.base,f.y,f.r]),beasts:beasts.filter(b=>abs(b.y-y)<830).map(b=>{const s=stateOf(b,clock);return [b.kind,s.s,Math.round(s.x),b.y]})});
 let last=performance.now(),acc=0;
-function step(dt){acc+=dt;while(acc+1e-10>=1/120){tick(1/120);acc-=1/120}draw()}
+function step(dt){tiltInput();acc+=dt;while(acc+1e-10>=1/120){tick(1/120);acc-=1/120}draw()}
 window.advanceTime=ms=>{step(ms/1000);last=performance.now()};
 function frame(now){step(clamp((now-last)/1000,0,.08));last=now;requestAnimationFrame(frame)}
 readPrefs();stage=resumeCourse();setup();resize();addEventListener('resize',resize);requestAnimationFrame(frame);
-Promise.all([document.fonts.load('36px Lucky'),document.fonts.load('32px Lilita')]).then(draw);
+Promise.all([document.fonts.load('36px Lucky'),document.fonts.load('32px Lilita')]).then(()=>{layers={};draw()});

@@ -20,7 +20,7 @@ function hud(){
  keycap('pause',wide?0:166,0,wide?65:52,wide?65:52);c.restore();
  const cue=level.cues?.[peak],touching=navigator.maxTouchPoints;
  let msg=ring?(ring.open?'Return to the lighthouse':!ring.fly&&!ring.jumps?(touching?'Tap a glowing floe':'Hold a direction to leap'):!ring.fly?'Gold dots show landings left':''):
-   trip&&trip.age<1.2?'Steer around the rocks':cue&&phase<.55?cue:clock<.94?shortTips[iconFor(stage)]:'';
+   trip&&trip.age<1.2?'Steer around the rocks':cue&&phase<.55?cue:clock<.94?tipFor(iconFor(stage)):'';
  if(!msg)return;
  startUI(k,wide?166*k:H-58*k,wide?185*k:W/2);
  c.globalAlpha=!trip&&!ring&&!cue?1-smooth(.7,.94,clock):1;
@@ -81,15 +81,16 @@ function draw(){
  if(!player||!W)return;
  c.lineCap=c.lineJoin='round';buttons=[];
  bridge?.scene(panel==='levels'?'map':panel||mode);
- if(mode==='ready'){warm();readyScreen()}
- else scene();
+ if(mode==='ready'){warm(5);readyScreen()}
+ else{warm(2);scene()}
  if(panel||mode==='pause'){
   c.fillStyle='#041336ac';c.fillRect(0,0,W,H);
   const wide=landscape();
-  startUI(wide&&['levels','outfits'].includes(panel)?min(W/885,H/522):wide?H/(panel==='help'?780:mode==='pause'?690:590):undefined);
+  startUI(wide&&['levels','outfits'].includes(panel)?min(W/885,H/522):wide?H/(panel==='help'?780:panel==='steer'?600:(mode==='pause'?690:590)+(canTilt?71:0)):undefined);
   if(panel==='levels'){if(!bridge)chart()}
   else if(panel==='outfits')outfitScreen();
   else if(panel==='help')helpScreen();
+  else if(panel==='steer')steerScreen();
   else optionScreen(mode==='pause');
   c.restore()
  }else if(mode==='play')hud();
@@ -105,17 +106,22 @@ function go(n){hidePanel();stage=(n+tracks.length)%tracks.length;setup();tone0=n
 function sail(){
  sailed+=y;tone0=ENV[tracks[stage].env].water;tones=tone0;if(stage<tracks.length-1)stage++;setup(true,x);if(ring)ring.arrive=true
 }
+const tipFor=i=>!tilting()?shortTips[i]:i===0?'Tilt to steer':i===5?'Lean away for long, back for short':shortTips[i];
 function action(id){
  unlock();
+ if((id==='play'||id==='swim')&&chooseSteer(id)){draw();return}
+ if(['play','swim','retry','continue','resume'].includes(id))keepAwake();
+ if(id==='resume')recentre();
  if(id==='profile'){bridge?.profile();return}
  if(id==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});return}
  if(!['play','retry','continue'].includes(id))cue('tap');
  if(id==='swim'||(id==='retry'&&swim))launchSwim();
  else if(id==='play'||id==='retry'){hidePanel();tone0=ENV[tracks[stage].env].water;tones=tone0;setup(true);if(ring&&id==='play')ring.arrive=true}
- else if(id==='pause'||id==='resume'||(id==='close'&&mode==='pause'))paused();
+ else if(steerAction(id)){}
+ else if(id==='pause'||id==='resume'||(id==='close'&&mode==='pause'&&!panel))paused();
  else if(id==='settings'||id==='help'||id==='outfits'){hidePanel();panel=id}
  else if(['home','levels','route','collection'].includes(id)){go(stage);panel='levels'}
- else if(id.startsWith('close'))hidePanel();
+ else if(id.startsWith('close')){tiltPending='';tiltWaiting=false;hidePanel()}
  else if(id.startsWith('kit'))tryKit(+id.slice(3));
  else if(id==='equip'&&kits[wear].need<=wallet()){equipped=wear;savePrefs();hidePanel()}
  else if(id==='sound'||id==='tunes'||id==='guide'){

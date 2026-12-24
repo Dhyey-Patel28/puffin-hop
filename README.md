@@ -1,5 +1,7 @@
 # Puffin Hop
 
+**[Play it now](https://puffin-hop.vercel.app)**
+
 Hop a puffin across cracking ice, dodge the wildlife and chase the stars. Runs in any modern browser on desktop or phone.
 
 - 24 handcrafted Living Tides courses, including three seal-rescue puzzles

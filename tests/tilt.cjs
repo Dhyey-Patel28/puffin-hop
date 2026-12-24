@@ -24,17 +24,17 @@ const {chromium}=require('playwright'),site=path.join(__dirname,'../public');
    await g.tap('useTilt');s=await g.until(s=>s.mode==='play');assert.equal(s.tilt,true);
    await g.p.waitForTimeout(300);s=await g.st();assert.deepEqual(s.input.map(Math.abs),[0,0]);
    g.tilt(45,12.8); // a true 9 degree lean
-   await g.p.waitForTimeout(300);s=await g.st();assert(s.input[0]>.35&&s.input[0]<.65,'half right '+s.input);assert(s.x>5);
-   g.tilt(45,-40);await g.p.waitForTimeout(350);s=await g.st();assert.equal(s.input[0],-1);
-   g.tilt(28,0);await g.p.waitForTimeout(350);s=await g.st();assert(s.input[1]>.7,'lean away '+s.input);
-   g.tilt(62,0);await g.p.waitForTimeout(350);s=await g.st();assert(s.input[1]<-.7,'lean back '+s.input);
+   await g.p.waitForTimeout(300);s=await g.st();assert(s.input[0]>.1&&s.input[0]<.25,'small lean stays slow '+s.input);assert(s.x>1);
+   g.tilt(45,-60);await g.p.waitForTimeout(350);s=await g.st();assert.equal(s.input[0],-1);
+   g.tilt(18,0);await g.p.waitForTimeout(350);s=await g.st();assert(s.input[1]>.7,'lean away '+s.input);
+   g.tilt(72,0);await g.p.waitForTimeout(350);s=await g.st();assert(s.input[1]<-.7,'lean back '+s.input);
    await g.until(s=>s.mode==='miss');await g.tap('retry');await g.until(s=>s.mode==='play');
    await g.tap('pause');await g.until(s=>s.mode==='pause');if(process.env.SHOTS)await g.p.screenshot({path:path.join(process.env.SHOTS,'pause.png')});
    await g.tap('steer');await g.until(s=>s.panel==='steer');await g.p.waitForTimeout(200);if(process.env.SHOTS)await g.p.screenshot({path:path.join(process.env.SHOTS,'steer2.png')});
    await g.tap('recentre');await g.tap('grip');await g.tap('close');s=await g.until(s=>!s.panel);assert.equal(s.mode,'pause');
    await g.tap('resume');await g.p.waitForTimeout(200);s=await g.st();assert.equal(s.mode,'play');assert(Math.abs(s.input[1])<.05,'resume re-centres '+s.input);
    await g.p.reload();await g.p.waitForFunction(()=>window.render_game_to_text&&JSON.parse(render_game_to_text()).buttons.length);s=await g.st();assert.equal(s.steer,'tilt');
-   await g.tap('play');await g.until(s=>s.mode==='play'&&s.tilt);await g.close();return 'direction, half tilt, re-centre, retry, remembered after reload'
+   await g.tap('play');await g.until(s=>s.mode==='play'&&s.tilt);await g.close();return 'direction, gentle small leans, full speed, re-centre, retry, remembered after reload'
   },
   async refused(){
    const g=await open({prompt:'denied'});await g.tap('play');await g.until(s=>s.panel==='steer');await g.tap('useTilt');
@@ -54,12 +54,12 @@ const {chromium}=require('playwright'),site=path.join(__dirname,'../public');
    const g=await open();const r=await g.p.evaluate(async()=>{
     const src=await (await fetch('/tides.js')).text(),body=src.slice(src.indexOf('function readTilt('),src.indexOf('function keepAwake('));const out={};
     for(const angle of [0,90,270]){
-     const f=new Function('screen','ev',`const {sin,cos,min,max,abs}=Math,clamp=(a,b,c)=>min(c,max(a,b));let lean3=null,level=null,tiltAt=0,u={},mode='play',ring=null,keys={},grip=1;const GRIPS=[0,['',17]],tilting=()=>true;${body};ev.forEach(e=>{lean3=null;readTilt(e)});tiltInput();return [u.x,u.y]`);
+     const f=new Function('screen','ev',`const {sin,cos,min,max,abs}=Math,clamp=(a,b,c)=>min(c,max(a,b));let lean3=null,level=null,tiltAt=0,u={},mode='play',ring=null,keys={},grip=1;const GRIPS=[0,['',28]],tilting=()=>true;${body};ev.forEach(e=>{lean3=null;readTilt(e)});tiltInput();return [u.x,u.y]`);
      // Phone upright at 45 degrees, then the screen's right edge dips 10 degrees.
      const poses={0:[{beta:45,gamma:0},{beta:45,gamma:14.2}],90:[{beta:0,gamma:-45},{beta:10,gamma:-45}],270:[{beta:0,gamma:45},{beta:-10,gamma:45}]};
      out[angle]=f({orientation:{angle}},poses[angle])
     }return out});
-   for(const k in r)assert(r[k][0]>.35&&r[k][0]<.75,'angle '+k+' '+r[k]);await g.close();return JSON.stringify(Object.fromEntries(Object.entries(r).map(([k,v])=>[k,+v[0].toFixed(2)])))
+   for(const k in r)assert(r[k][0]>.12&&r[k][0]<.28,'angle '+k+' '+r[k]);await g.close();return JSON.stringify(Object.fromEntries(Object.entries(r).map(([k,v])=>[k,+v[0].toFixed(2)])))
   },
   async desktop(){
    const g=await open({touch:false,size:{width:1280,height:720},sensor:false});await g.tap('play');const s=await g.until(s=>s.mode==='play');assert.equal(s.tilt,false);await g.close();return 'starts at once, no tilt question'

@@ -1,7 +1,8 @@
 /* Tilt steering. Reads the direction of gravity, so it works upright, flat or
    in landscape. Feeds the same input as the arrow keys, never a faster one. */
 const canTilt=!!window.DeviceOrientationEvent&&navigator.maxTouchPoints>0&&matchMedia('(any-pointer: coarse)').matches;
-const GRIPS=[['Gentle',24],['Normal',17],['Quick',11]];
+// Degrees of lean for full speed. The curve keeps small leans fine and slow.
+const GRIPS=[['Gentle',38],['Normal',28],['Quick',18]];
 let steer='',grip=1,tiltLive=false,tiltState='',tiltPending='',tiltWaiting=false,level=null,lean3=null,tiltAt=0,wake=null;
 const tilting=()=>steer==='tilt'&&tiltLive;
 function readTilt(e){
@@ -9,7 +10,7 @@ function readTilt(e){
  const b=e.beta*Math.PI/180,g=e.gamma*Math.PI/180,a=(screen.orientation?.angle??window.orientation??0)*Math.PI/180;
  const X=-cos(b)*sin(g),Y=sin(b),Z=cos(b)*cos(g),right=X*cos(a)-Y*sin(a),up=X*sin(a)+Y*cos(a);
  const roll=Math.asin(clamp(-right,-1,1))*180/Math.PI,pitch=Math.atan2(up,Z)*180/Math.PI;
- const now=performance.now(),k=lean3?1-Math.exp(-(now-tiltAt)/45):1;tiltAt=now;
+ const now=performance.now(),k=lean3?1-Math.exp(-(now-tiltAt)/60):1;tiltAt=now;
  const turn=d=>((d+540)%360)-180;
  lean3=lean3?[lean3[0]+(roll-lean3[0])*k,lean3[1]+turn(pitch-lean3[1])*k]:[roll,pitch];
  if(!level)recentre()
@@ -18,9 +19,9 @@ function readTilt(e){
 function recentre(){level=lean3?[clamp(lean3[0],-12,12),lean3[1]]:null}
 function tiltInput(){
  if(!tilting()||!lean3||!level||mode!=='play'||ring||Object.values(keys).some(Boolean))return;
- const full=GRIPS[grip][1],ease=(d,dead)=>Math.sign(d)*clamp((abs(d)-dead)/(full-dead),0,1);
+ const full=GRIPS[grip][1],ease=(d,dead)=>Math.sign(d)*clamp((abs(d)-dead)/(full-dead),0,1)**1.4;
  const pitch=((level[1]-lean3[1]+540)%360)-180;
- u.pointer=null;u.x=ease(lean3[0]-level[0],1.5);u.y=ease(pitch,4)
+ u.pointer=null;u.x=ease(lean3[0]-level[0],2);u.y=ease(pitch,4)
 }
 function keepAwake(){
  if(!tilting()||wake||!navigator.wakeLock)return;

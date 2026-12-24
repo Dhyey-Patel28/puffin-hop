@@ -19,7 +19,7 @@ Hop a puffin across cracking ice, dodge the wildlife and chase the stars. Runs i
 | Pause, retry | P, R | On-screen buttons | On-screen buttons |
 | Puzzle leap | Hold a direction | Tap a glowing floe | Tap a glowing floe |
 
-Phones ask which you prefer on the first run. Change it, re-centre or adjust the response under **Settings > Steering**. Tilt needs a secure (https) page.
+Phones ask which you prefer on the first run. Change it, re-centre or adjust the response under **Settings > Steering**. In the Aim style each angle is a spot on the water; in the Slide style the lean sets the speed. Tilt needs a secure (https) page.
 
 Progress saves in your browser. Use **My save** to back it up or move it to another device.
 

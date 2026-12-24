@@ -86,7 +86,7 @@ function draw(){
  if(panel||mode==='pause'){
   c.fillStyle='#041336ac';c.fillRect(0,0,W,H);
   const wide=landscape();
-  startUI(wide&&['levels','outfits'].includes(panel)?min(W/885,H/522):wide?H/(panel==='help'?780:panel==='steer'?600:(mode==='pause'?690:590)+(canTilt?71:0)):undefined);
+  startUI(wide&&['levels','outfits'].includes(panel)?min(W/885,H/522):wide?H/(panel==='help'?780:panel==='steer'?(tilting()&&!tiltPending?690:600):(mode==='pause'?690:590)+(canTilt?71:0)):undefined);
   if(panel==='levels'){if(!bridge)chart()}
   else if(panel==='outfits')outfitScreen();
   else if(panel==='help')helpScreen();
@@ -111,7 +111,7 @@ function action(id){
  unlock();
  if((id==='play'||id==='swim')&&chooseSteer(id)){draw();return}
  if(['play','swim','retry','continue','resume'].includes(id))keepAwake();
- if(id==='resume')recentre();
+ if(id==='resume')resumeTilt();else if((id==='play'||id==='swim')&&tilting())recentre();
  if(id==='profile'){bridge?.profile();return}
  if(id==='full'){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{});return}
  if(!['play','retry','continue'].includes(id))cue('tap');

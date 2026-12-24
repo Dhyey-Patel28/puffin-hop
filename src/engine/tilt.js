@@ -1,9 +1,9 @@
 /* Tilt steering. Reads the direction of gravity, so it works upright, flat or
    in landscape. Feeds the same input as the arrow keys, never a faster one. */
 const canTilt=!!window.DeviceOrientationEvent&&navigator.maxTouchPoints>0&&matchMedia('(any-pointer: coarse)').matches;
-// Degrees of lean for full speed. The curve keeps small leans fine and slow.
-const GRIPS=[['Gentle',38],['Normal',28],['Quick',18]];
-let steer='',grip=1,tiltLive=false,tiltState='',tiltPending='',tiltWaiting=false,level=null,lean3=null,tiltAt=0,wake=null;
+// Name, degrees of lean for full effect, degrees that aim at the edge of the water.
+const GRIPS=[['Gentle',38,33],['Normal',28,25],['Quick',18,18]];
+let steer='',grip=1,tiltLive=false,tiltState='',tiltPending='',tiltWaiting=false,level=null,lean3=null,tiltAt=0,wake=null,glide=false,aim=null;
 const tilting=()=>steer==='tilt'&&tiltLive;
 function readTilt(e){
  if(e.beta==null||e.gamma==null)return;
@@ -16,12 +16,24 @@ function readTilt(e){
  if(!level)recentre()
 }
 // The sideways centre stays near level, even if the phone was tipped at the start.
-function recentre(){level=lean3?[clamp(lean3[0],-12,12),lean3[1]]:null}
+function recentre(){level=lean3?[clamp(lean3[0],-8,8),lean3[1]]:null;aim=null}
+// After a pause the sideways centre must stay put, or every aimed spot would move.
+function resumeTilt(){if(level&&lean3)level[1]=lean3[1]}
+// Leaning back shortens the hop, then holds a steady hop on the spot for a few
+// degrees. Only a deliberate extra lean goes backwards.
+function leanBack(d,full){
+ const spot=player.span/(player.span+211);
+ return -(d<=full+4?spot*clamp((d-4)/(full-4),0,1)**1.4:spot+(1-spot)*clamp((d-full-4)/14,0,1))
+}
 function tiltInput(){
  if(!tilting()||!lean3||!level||mode!=='play'||ring||Object.values(keys).some(Boolean))return;
- const full=GRIPS[grip][1],ease=(d,dead)=>Math.sign(d)*clamp((abs(d)-dead)/(full-dead),0,1)**1.4;
+ const [,full,edge]=GRIPS[grip],ease=(d,dead)=>Math.sign(d)*clamp((abs(d)-dead)/(full-dead),0,1)**1.4;
  const pitch=((level[1]-lean3[1]+540)%360)-180;
- u.pointer=null;u.x=ease(lean3[0]-level[0],2);u.y=ease(pitch,4)
+ u.y=pitch<0?leanBack(-pitch,full):ease(pitch,4);
+ if(glide){u.pointer=aim=null;u.x=ease(lean3[0]-level[0],2);return}
+ // Each angle is a spot on the water. A little slack hides hand shake.
+ const spot=clamp((lean3[0]-level[0])/edge,-1,1)*163;
+ aim=aim===null?spot:clamp(aim,spot-2.5,spot+2.5);u.x=0;u.pointer=aim
 }
 function keepAwake(){
  if(!tilting()||wake||!navigator.wakeLock)return;
@@ -63,13 +75,14 @@ function steerAction(id){
  else if(id==='useDrag'){steer='drag';tiltState='';tiltWaiting=false;savePrefs();unstick();leaveSteer()}
  else if(id==='useTilt')wantTilt();
  else if(id==='grip'){grip=(grip+1)%GRIPS.length;savePrefs()}
+ else if(id==='style'){glide=!glide;aim=null;unstick();savePrefs()}
  else if(id==='recentre'){recentre();tiltState='Centred. Hold it this way.'}
  else return false;
  return true
 }
 function steerScreen(){
- block(0,0,394,tilting()&&!tiltPending?560:430);
- const top=tilting()&&!tiltPending?-214:-150;
+ const more=tilting()&&!tiltPending,top=more?-254:-150;
+ block(0,0,394,more?640:430);
  heading('STEERING',top);
  textAt(tiltState||(tiltPending?'How do you want to steer?':'Choose what feels best.'),0,top+58,21,tiltState?gold:aqua);
  const card=(id,a,title,l1,l2,on)=>{
@@ -84,9 +97,11 @@ function steerScreen(){
  card('useTilt',-90,'Tilt','Lean your phone','to fly',steer==='tilt');
  card('useDrag',90,'Drag','Slide a finger','on the water',steer==='drag');
  textAt('Lean away to jump farther, back to land sooner.',0,top+270,17,white);
- if(tilting()&&!tiltPending){
-  keycap('grip',0,top+324,250,52,'Response: '+GRIPS[grip][0]);
-  keycap('recentre',0,top+392,250,52,'Re-centre tilt')
+ if(more){
+  textAt(glide?'Lean to slide. Level out to stop.':'Each angle is a spot. Hold still to stay there.',0,top+296,17,aqua);
+  keycap('style',0,top+344,250,52,'Style: '+(glide?'Slide':'Aim'));
+  keycap('grip',0,top+408,250,52,'Response: '+GRIPS[grip][0]);
+  keycap('recentre',0,top+472,250,52,'Re-centre tilt')
  }else textAt('You can change this in Settings.',0,top+296,17,aqua)
 }
 cvs.addEventListener('pointerup',()=>{unlock();if(tiltWaiting)startTilt()});

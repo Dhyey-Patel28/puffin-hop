@@ -26,12 +26,12 @@ const bank=(i,log=records)=>log[i]?.bank??log[i]?.stars??0;
 const wallet=(log=records)=>tracks.reduce((sum,_,i)=>sum+bank(i,log),0);
 function readPrefs(){
  let p=readSlot(prefsKey)||{};
- steer=canTilt&&['tilt','drag'].includes(p.steer)?p.steer:'';grip=GRIPS[p.grip]?p.grip:1;
+ steer=canTilt&&['tilt','drag'].includes(p.steer)?p.steer:'';grip=GRIPS[p.grip]?p.grip:1;glide=!!p.glide;
  muted=!!p.muted;guide=!!p.guide;musicOn=p.musicOn!==false;
  wear=equipped=kits[p.equipped]?.need<=wallet()?+p.equipped:0;
  previous=records.slice()
 }
-function savePrefs(){writeSlot(prefsKey,{guide,musicOn,muted,equipped,steer,grip})}
+function savePrefs(){writeSlot(prefsKey,{guide,musicOn,muted,equipped,steer,grip,glide})}
 function noteClear(){
  const r=records[stage],old=previous[stage],seen=air.reduce((m,g)=>g.got?m|1<<g.i:m,old?.seen||0);
  r.seen=seen;r.bank=max(r.stars,bank(stage,previous),air.reduce((s,g)=>s+((seen>>g.i)&1?g.value:0),0));
